@@ -37,5 +37,11 @@ public class JobService {
             System.out.println("Job " + job.getId() + " failed");
         }
     }
+
+    public Job getJob(String jobId) {
+        // 'jobs' is a ConcurrentHashMap (a thread-safe HashMap) where the key is the jobId.
+        // We are looking up the job by its jobId key.
+        return jobs.get(jobId);
+    }
 }
 
