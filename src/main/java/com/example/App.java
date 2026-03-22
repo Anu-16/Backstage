@@ -10,7 +10,7 @@ import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 
 /**
- * HTTP entry point. Chooses {@link JobRepository} from env / .env and wires {@link JobService}.
+ * HTTP entry point. Chooses JobRepository from env / .env and wires JobService.
  */
 public class App {
 
@@ -49,6 +49,11 @@ public class App {
         }
 
         jobService = new JobService(repository);
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            System.out.println("Shutting down job service...");
+            jobService.shutdown();
+            System.out.println("Job service stopped.");
+        }));
 
         HttpServer server = HttpServer.create(new InetSocketAddress(8080), 0);
         server.createContext("/health", App::handleHealth);

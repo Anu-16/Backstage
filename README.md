@@ -88,7 +88,3 @@ docker compose down
 - Java 17+
 - Maven 3.6+
 - Docker (optional) — for Postgres
-
-## License
-
-MIT
