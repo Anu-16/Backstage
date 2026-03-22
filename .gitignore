@@ -5,7 +5,6 @@ target/
 *.war
 *.ear
 
-# IDE files
 .idea/
 *.iml
 .vscode/
@@ -13,9 +12,13 @@ target/
 .project
 .classpath
 
-# OS files
 .DS_Store
 Thumbs.db
 
-# Logs
+
 *.log
+
+.env
+
+# Local Maven classpath dump (do not commit)
+cp.txt

@@ -1,0 +1,16 @@
+# Postgres for local development. Run: docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: backstage-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: backstage
+    ports:
+      - "5432:5432"
+    volumes:
+      - backstage_pgdata:/var/lib/postgresql/data
+
+volumes:
+  backstage_pgdata:

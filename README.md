@@ -1,102 +1,93 @@
 # Backstage - Job Management API
 
-A minimal Java 17 backend for managing asynchronous jobs.
+A minimal Java 17 backend for managing asynchronous jobs. Storage can be **PostgreSQL** or **in-memory**.
 
-## Quick Start
+## Quick start
 
 ```bash
-# Build and run
 mvn compile exec:java
-
-# Server starts on http://localhost:8080
 ```
 
-## API Endpoints
+Server listens on **http://localhost:8080**.
+
+## Configuration
+
+Copy `.env.example` to `.env` (optional; defaults match local Docker Postgres).
+
+| Variable | Values | Description |
+|----------|--------|-------------|
+| `STORAGE` | `postgres` (default), `memory` | Where jobs are stored |
+| `DB_URL` | JDBC URL | e.g. `jdbc:postgresql://localhost:5432/backstage` |
+| `DB_USER` | string | Postgres user |
+| `DB_PASSWORD` | string | Postgres password |
+
+`.env` is gitignored; use `.env.example` as a template.
+
+## PostgreSQL schema
+
+Create the table once (e.g. in `psql`):
+
+```sql
+CREATE TABLE IF NOT EXISTS jobs (
+  id     TEXT PRIMARY KEY,
+  status TEXT NOT NULL
+);
+```
+
+## API
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | GET | `/health` | Health check |
-| POST | `/jobs` | Create a new job |
-| GET | `/jobs/{jobId}` | Get job status |
-
-### Examples
+| POST | `/jobs` | Create a job |
+| GET | `/jobs/{jobId}` | Job status |
 
 ```bash
-# Health check
 curl http://localhost:8080/health
-
-# Create a job
 curl -X POST http://localhost:8080/jobs
-# Returns: { "jobId": "uuid-here" }
-
-# Check job status
-curl http://localhost:8080/jobs/{jobId}
-# Returns: { "jobId": "...", "status": "PENDING|RUNNING|COMPLETED|FAILED" }
+curl http://localhost:8080/jobs/<jobId>
 ```
 
-## Project Structure
+## Project layout
 
 ```
 src/main/java/com/example/
-├── App.java                    # HTTP server & routing
-├── Job.java                    # Job domain model
-├── JobStatus.java              # Status enum (PENDING, RUNNING, COMPLETED, FAILED)
-├── JobRepository.java          # Storage interface (abstraction)
-├── InMemoryJobRepository.java  # In-memory implementation
-└── JobService.java             # Business logic
+├── App.java                   # HTTP server, wiring, env
+├── Job.java
+├── JobStatus.java
+├── JobRepository.java
+├── InMemoryJobRepository.java
+├── PostgresJobRepository.java
+└── JobService.java
 ```
 
 ## Architecture
 
-This project follows **Dependency Inversion Principle**:
+`JobService` depends on `JobRepository`. `App` picks the implementation from `STORAGE` and injects it.
 
-```
-┌─────────────────────────────────────────────────────┐
-│                    JobService                        │
-│              (high-level business logic)             │
-│                        │                             │
-│                        ▼                             │
-│               JobRepository                          │
-│                 (interface)                          │
-│                        │                             │
-│                        ▼                             │
-│           InMemoryJobRepository                      │
-│            (low-level detail)                        │
-└─────────────────────────────────────────────────────┘
+## Docker Postgres
+
+```bash
+docker compose up -d
 ```
 
-- **JobRepository** — Pure interface defining storage contract
-- **InMemoryJobRepository** — Concrete implementation (swappable)
-- **JobService** — Business logic depending only on the abstraction
+Defaults: database `backstage`, user/password `postgres`, port `5432`.
 
-To switch storage (e.g., to PostgreSQL), create `JdbcJobRepository implements JobRepository` and inject it.
+```bash
+docker compose down
+```
 
 ## Testing
 
-Run the test script:
-
 ```bash
 ./test-api.sh
-```
-
-Or manually:
-
-```bash
-# Create a job and watch status change
-JOB_ID=$(curl -s -X POST http://localhost:8080/jobs | grep -o '"jobId": "[^"]*"' | cut -d'"' -f4)
-echo "Created: $JOB_ID"
-
-# Check immediately (PENDING or RUNNING)
-curl http://localhost:8080/jobs/$JOB_ID
-
-# Wait 3+ seconds, check again (COMPLETED)
-sleep 4 && curl http://localhost:8080/jobs/$JOB_ID
 ```
 
 ## Requirements
 
 - Java 17+
 - Maven 3.6+
+- Docker (optional) — for Postgres
 
 ## License
 
